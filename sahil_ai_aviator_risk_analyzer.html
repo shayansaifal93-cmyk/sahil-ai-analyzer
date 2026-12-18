@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10152b">
+<title>SAHIL AI — Aviator Risk Analyzer</title>
+<style>
+:root{--bg:#0b1020;--panel:#151d35;--panel2:#1c2744;--text:#f4f7ff;--muted:#a9b6d3;--blue:#7dd3fc;--purple:#a78bfa;--line:#2b3859;--red:#fb7185;--amber:#fbbf24;--green:#86efac}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1a2450 0,#0b1020 55%);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:auto;padding:20px 14px 40px}.hero{padding:22px 18px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(135deg,#18234a,#17142e)}
+.brand{color:var(--blue);font-size:12px;font-weight:800;letter-spacing:2px}.hero h1{margin:6px 0;font-size:clamp(25px,7vw,38px)}.hero p{margin:0;color:var(--muted)}
+.notice{margin-top:14px;padding:12px 14px;border-radius:12px;background:#342b17;border:1px solid #6b5424;color:#ffe7a3;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px}.metric{font-size:27px;font-weight:800;letter-spacing:-.5px}.label{font-size:12px;color:var(--muted)}h2{font-size:18px;margin:0 0 10px}section{margin-top:14px}.panel p{color:var(--muted);font-size:14px}
+textarea{width:100%;min-height:105px;resize:vertical;border-radius:12px;border:1px solid #3a4a70;background:#0c1327;color:var(--text);padding:12px;font:15px/1.5 ui-monospace,monospace}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}button{border:0;border-radius:11px;padding:12px 15px;font-weight:750;font-size:14px;cursor:pointer}.primary{background:linear-gradient(90deg,#7dd3fc,#a78bfa);color:#10152b}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.result{border-radius:12px;padding:12px;background:#0c1327;border:1px solid var(--line);margin-top:12px}.pill{display:inline-block;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800;background:#25314f;color:var(--blue)}.bar{height:9px;border-radius:99px;background:#26314c;overflow:hidden;margin:7px 0 12px}.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));width:0}
+canvas{width:100%;height:190px;display:block;background:#0c1327;border-radius:12px;border:1px solid var(--line)}.small{font-size:12px;color:var(--muted)}.footer{font-size:12px;color:var(--muted);text-align:center;margin:22px 4px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="brand">SAHIL AI • EDUCATIONAL ANALYZER</div>
+    <h1>Aviator Risk Analyzer</h1>
+    <p>Past-round statistics, simple charts, clear uncertainty.</p>
+    <div class="notice"><strong>Important:</strong> This is a history-analysis demo, not a live prediction tool. It cannot know the next crash point, and past rounds do not reliably predict future rounds. No betting advice.</div>
+  </header>
+
+  <div class="grid">
+    <div class="card"><div class="label">Rounds entered</div><div class="metric" id="count">0</div></div>
+    <div class="card"><div class="label">Average multiplier</div><div class="metric" id="avg">—</div></div>
+    <div class="card"><div class="label">Median multiplier</div><div class="metric" id="median">—</div></div>
+    <div class="card"><div class="label">Below 2.00x</div><div class="metric" id="below">—</div></div>
+  </div>
+
+  <section class="panel">
+    <h2>1. Enter past round results</h2>
+    <p>Type multipliers separated by commas or spaces. Example values are included; replace them with round history you already have. This page does not connect to Aviator or any betting account.</p>
+    <textarea id="data" aria-label="Past multipliers">1.24, 2.10, 1.05, 3.40, 1.72, 5.20, 1.31, 2.65, 1.88, 1.12, 4.10, 2.02</textarea>
+    <div class="row">
+      <button class="primary" id="analyze">Analyze history</button>
+      <button class="secondary" id="example">Load example data</button>
+      <button class="secondary" id="clear">Clear</button>
+    </div>
+    <div class="small" id="message" role="status" aria-live="polite" style="margin-top:10px"></div>
+  </section>
+
+  <section class="panel">
+    <h2>2. Historical summary</h2>
+    <div class="result"><span class="pill" id="label">Waiting for data</span><p id="summary" style="margin-bottom:0">Enter past multipliers and tap Analyze history.</p></div>
+    <p id="distribution"></p>
+    <div class="label">Share of entered rounds below 2.00x (historical only)</div>
+    <div class="bar"><span id="bar"></span></div>
+    <div class="small" id="bartext">No data yet</div>
+  </section>
+
+  <section class="panel">
+    <h2>3. Multiplier history chart</h2>
+    <canvas id="chart" width="700" height="220" aria-label="Chart of entered past multipliers"></canvas>
+    <p class="small">Chart displays the entered history only. It does not forecast the next round.</p>
+  </section>
+
+  <section class="panel">
+    <h2>How to read this safely</h2>
+    <p><strong>Historical frequency</strong> describes only the values you entered. A high or low recent value does not establish what the next round will do.</p>
+    <p><strong>“Risk” here is descriptive, not predictive.</strong> If outcomes are independently generated, previous rounds cannot reliably reveal the next outcome. Do not use this demo as a reason to place a bet or chase losses.</p>
+  </section>
+  <div class="footer">SAHIL AI • Local demo • Your entries stay in this browser page and are not uploaded.</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const example = "1.24, 2.10, 1.05, 3.40, 1.72, 5.20, 1.31, 2.65, 1.88, 1.12, 4.10, 2.02";
+function parseValues(){
+  const parts = $("data").value.trim().split(/[,\s;]+/).filter(Boolean);
+  if (!parts.length) return {values:[],error:"Enter at least one multiplier."};
+  const vals = parts.map(x => Number(x.replace(/x$/i,"")));
+  if(vals.some(v => !Number.isFinite(v) || v < 1 || v > 100000)) return {values:[],error:"Please enter valid multipliers of 1.00x or higher, separated by commas or spaces."};
+  if(vals.length > 500) return {values:[],error:"For this demo, enter up to 500 values at a time."};
+  return {values:vals,error:""};
+}
+function median(a){const s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2}
+function draw(values){
+ const c=$("chart"),ctx=c.getContext("2d"),w=c.width,h=c.height;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle="#0c1327";ctx.fillRect(0,0,w,h);
+ const pad={l:42,r:12,t:15,b:27},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+ const max=Math.max(5,Math.ceil(Math.max(...values)/5)*5);
+ ctx.strokeStyle="#293653";ctx.lineWidth=1;ctx.fillStyle="#a9b6d3";ctx.font="12px system-ui";
+ for(let i=0;i<=4;i++){let y=pad.t+ch*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText((max*(1-i/4)).toFixed(0)+"x",5,y+4)}
+ if(values.length===1){ctx.fillStyle="#7dd3fc";ctx.beginPath();ctx.arc(pad.l+cw/2,pad.t+ch*(1-values[0]/max),4,0,Math.PI*2);ctx.fill();return}
+ ctx.strokeStyle="#7dd3fc";ctx.lineWidth=2;ctx.beginPath();
+ values.forEach((v,i)=>{const x=pad.l+cw*i/(values.length-1),y=pad.t+ch*(1-v/max);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+ ctx.stroke();
+ values.forEach((v,i)=>{const x=pad.l+cw*i/(values.length-1),y=pad.t+ch*(1-v/max);ctx.fillStyle=v<2?"#fb7185":"#a78bfa";ctx.beginPath();ctx.arc(x,y,2.8,0,Math.PI*2);ctx.fill()});
+ ctx.fillStyle="#a9b6d3";ctx.fillText("Earlier rounds",pad.l,h-7);ctx.fillText("Later rounds",w-90,h-7);
+}
+function analyze(){
+ const {values,error}=parseValues();
+ if(error){$("message").textContent=error;return}
+ const n=values.length,avg=values.reduce((a,b)=>a+b,0)/n,med=median(values),low=values.filter(v=>v<2).length,pct=low/n*100;
+ $("count").textContent=n;$("avg").textContent=avg.toFixed(2)+"x";$("median").textContent=med.toFixed(2)+"x";$("below").textContent=pct.toFixed(0)+"%";
+ $("label").textContent="Historical stats only";
+ $("summary").textContent=`In these ${n} entered rounds, ${low} (${pct.toFixed(1)}%) were below 2.00x. This describes the sample only; it is not a forecast.`;
+ const bands=[["1.00–1.99x",values.filter(v=>v<2).length],["2.00–4.99x",values.filter(v=>v>=2&&v<5).length],["5.00x+",values.filter(v=>v>=5).length]];
+ $("distribution").textContent="Distribution: "+bands.map(([name,num])=>`${name}: ${num} (${(num/n*100).toFixed(1)}%)`).join(" • ");
+ $("bar").style.width=pct+"%";$("bartext").textContent=`${pct.toFixed(1)}% of the entered history was below 2.00x. This percentage does not estimate the next round.`;
+ $("message").textContent="Analysis updated. No prediction of the next crash is being made.";
+ draw(values);
+}
+$("analyze").addEventListener("click",analyze);
+$("example").addEventListener("click",()=>{$("data").value=example;analyze()});
+$("clear").addEventListener("click",()=>{$("data").value="";$("count").textContent="0";$("avg").textContent="—";$("median").textContent="—";$("below").textContent="—";$("label").textContent="Waiting for data";$("summary").textContent="Enter past multipliers and tap Analyze history.";$("distribution").textContent="";$("bar").style.width="0";$("bartext").textContent="No data yet";$("message").textContent="Data cleared.";draw([1])});
+analyze();
+</script>
+</body>
+</html>
